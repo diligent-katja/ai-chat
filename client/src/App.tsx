@@ -1,0 +1,78 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { streamChat, type ChatMessage } from './api/chat';
+import './App.css';
+
+export default function App() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState('');
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const text = input.trim();
+    if (!text || isStreaming) return;
+
+    const history: ChatMessage[] = [
+      ...messages.filter((m) => m.content),
+      { role: 'user', content: text },
+    ];
+    setMessages([...history, { role: 'assistant', content: '' }]);
+    setInput('');
+    setError(null);
+    setIsStreaming(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      await streamChat(
+        history,
+        (delta) => {
+          setMessages((prev) => {
+            const last = prev[prev.length - 1];
+            return [...prev.slice(0, -1), { ...last, content: last.content + delta }];
+          });
+        },
+        controller.signal,
+      );
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setError(err instanceof Error ? err.message : 'Something went wrong');
+      }
+    } finally {
+      setIsStreaming(false);
+      abortRef.current = null;
+    }
+  }
+
+  return (
+    <div className="chat">
+      <div className="messages">
+        {messages.map((m, i) => (
+          <div key={i} className={`message ${m.role}`}>
+            {m.content || '…'}
+          </div>
+        ))}
+        {error && <div className="error">{error}</div>}
+      </div>
+
+      <form className="input-row" onSubmit={handleSubmit}>
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Type a message..."
+          disabled={isStreaming}
+        />
+        {isStreaming ? (
+          <button type="button" onClick={() => abortRef.current?.abort()}>
+            Stop
+          </button>
+        ) : (
+           <button type="submit">Send</button>
+         )}
+      </form>
+    </div>
+  );
+}
