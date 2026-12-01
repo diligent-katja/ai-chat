@@ -1,10 +1,7 @@
 import { Body, Controller, Post, Res } from '@nestjs/common';
 import { AiService, ChatMessage } from '../ai/ai.service';
 import type { Response } from 'express';
-
-class ChatRequestDto {
-  messages: ChatMessage[];
-}
+import { ChatRequestDto } from './dto/chat-request.dto';
 
 @Controller('chat')
 export class ChatController {

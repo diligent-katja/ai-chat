@@ -1,5 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { streamChat, type ChatMessage } from './api/chat';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import './App.css';
 
 export default function App() {
@@ -52,7 +54,15 @@ export default function App() {
       <div className="messages">
         {messages.map((m, i) => (
           <div key={i} className={`message ${m.role}`}>
-            {m.content || '…'}
+            {m.role === 'assistant' ? (
+              m.content ? (
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+              ) : (
+                '…'
+              )
+            ) : (
+               m.content
+             )}
           </div>
         ))}
         {error && <div className="error">{error}</div>}

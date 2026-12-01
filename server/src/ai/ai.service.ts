@@ -10,6 +10,7 @@ export class AiService {
   private readonly model: string;
   private readonly instructions =
     'You are a friendly assistant. Answer briefly, in Croatian.';
+  private readonly maxHistory = 20;
 
   constructor(config: ConfigService) {
     this.client = new OpenAI({
@@ -23,7 +24,7 @@ export class AiService {
     const response = await this.client.responses.create({
       model: this.model,
       instructions: this.instructions,
-      input: messages,
+      input: messages.slice(-this.maxHistory),
       reasoning: { effort: 'low' },
     });
     return response.output_text;
@@ -34,7 +35,7 @@ export class AiService {
       {
         model: this.model,
         instructions: this.instructions,
-        input: messages,
+        input: messages.slice(-this.maxHistory),
         reasoning: { effort: 'low' },
         stream: true,
       },
