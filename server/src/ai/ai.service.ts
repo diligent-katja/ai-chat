@@ -1,0 +1,50 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import OpenAI from 'openai';
+
+export type ChatMessage = { role: 'user' | 'assistant'; content: string };
+
+@Injectable()
+export class AiService {
+  private readonly client: OpenAI;
+  private readonly model: string;
+  private readonly instructions =
+    'You are a friendly assistant. Answer briefly, in Croatian.';
+
+  constructor(config: ConfigService) {
+    this.client = new OpenAI({
+      apiKey: config.getOrThrow<string>('OPENAI_API_KEY'),
+      maxRetries: 3,
+    });
+    this.model = config.get<string>('OPENAI_MODEL') ?? 'gpt-6-luna';
+  }
+
+  async complete(messages: ChatMessage[]): Promise<string> {
+    const response = await this.client.responses.create({
+      model: this.model,
+      instructions: this.instructions,
+      input: messages,
+      reasoning: { effort: 'low' },
+    });
+    return response.output_text;
+  }
+
+  async *stream(messages: ChatMessage[], signal?: AbortSignal): AsyncGenerator<string> {
+    const stream = await this.client.responses.create(
+      {
+        model: this.model,
+        instructions: this.instructions,
+        input: messages,
+        reasoning: { effort: 'low' },
+        stream: true,
+      },
+      { signal },
+    );
+
+    for await (const event of stream) {
+      if (event.type === 'response.output_text.delta') {
+        yield event.delta;
+      }
+    }
+  }
+}
