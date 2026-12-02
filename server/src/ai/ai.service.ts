@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
+import { zodTextFormat } from 'openai/helpers/zod';
+import { z } from 'zod';
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 
@@ -47,5 +49,21 @@ export class AiService {
         yield event.delta;
       }
     }
+  }
+
+  async extract<T extends z.ZodType>(
+    schema: T,
+    name: string,
+    instructions: string,
+    text: string,
+  ) {
+    const response = await this.client.responses.parse({
+      model: this.model,
+      instructions,
+      input: `<text>\n${text}\n</text>`,
+      text: { format: zodTextFormat(schema, name) },
+      reasoning: { effort: 'low' },
+    });
+    return response.output_parsed;
   }
 }
