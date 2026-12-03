@@ -1,11 +1,13 @@
-import { Body, Controller, Post, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post, Res } from '@nestjs/common';
 import { AiService, ChatMessage } from '../ai/ai.service';
 import type { Response } from 'express';
 import { ChatRequestDto } from './dto/chat-request.dto';
+import { ChatService } from './chat.service';
 
 @Controller('chat')
 export class ChatController {
-  constructor(private readonly ai: AiService) {}
+  constructor(private readonly ai: AiService,
+              private readonly chatService: ChatService) {}
 
   @Post()
   async chat(@Body() body: ChatRequestDto) {
@@ -15,6 +17,10 @@ export class ChatController {
 
   @Post('stream')
   async chatStream(@Body() body: ChatRequestDto, @Res() res: Response) {
+    if (body.messages[body.messages.length - 1].role !== 'user') {
+      throw new BadRequestException('Last message must be from the user');
+    }
+
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
@@ -26,8 +32,8 @@ export class ChatController {
     const send = (data: object) => res.write(`data: ${JSON.stringify(data)}\n\n`);
 
     try {
-      for await (const delta of this.ai.stream(body.messages, abortController.signal)) {
-        send({ delta });
+      for await (const event of this.chatService.streamAnswer(body.messages, abortController.signal)) {
+        send(event);
       }
       send({ done: true });
     } catch (err) {

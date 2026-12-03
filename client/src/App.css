@@ -112,3 +112,19 @@
     border: 1px solid #cbd5e1;
     padding: 4px 8px;
 }
+
+.sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.source {
+    font-size: 12px;
+    background: #e2e8f0;
+    color: #334155;
+    padding: 2px 8px;
+    border-radius: 999px;
+    cursor: help;
+}

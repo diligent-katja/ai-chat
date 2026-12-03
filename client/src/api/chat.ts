@@ -1,16 +1,19 @@
-export type ChatMessage = { role: 'user' | 'assistant'; content: string };
+export type SourceRef = { id: number; section: string | null; content: string };
+export type ChatMessage = { role: 'user' | 'assistant'; content: string; sources?: SourceRef[] };
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 export async function streamChat(
 	messages: ChatMessage[],
-	onDelta: (delta: string) => void,
+	handlers: { onDelta: (delta: string) => void; onSources: (sources: SourceRef[]) => void },
 	signal: AbortSignal,
 ): Promise<void> {
 	const response = await fetch(`${API_URL}/chat/stream`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ messages }),
+		body: JSON.stringify({
+			messages: messages.map(({ role, content }) => ({ role, content })),
+		}),
 		signal,
 	});
 
@@ -33,7 +36,8 @@ export async function streamChat(
 			if (!event.startsWith('data: ')) continue;
 			const data = JSON.parse(event.slice(6));
 			if (data.error) throw new Error(data.error);
-			if (data.delta) onDelta(data.delta);
+			if (data.type === 'sources') handlers.onSources(data.sources);
+			if (data.type === 'delta') handlers.onDelta(data.delta);
 		}
 	}
 }

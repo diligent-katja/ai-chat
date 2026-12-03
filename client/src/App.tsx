@@ -31,11 +31,19 @@ export default function App() {
     try {
       await streamChat(
         history,
-        (delta) => {
-          setMessages((prev) => {
-            const last = prev[prev.length - 1];
-            return [...prev.slice(0, -1), { ...last, content: last.content + delta }];
-          });
+        {
+          onDelta: (delta) => {
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              return [...prev.slice(0, -1), { ...last, content: last.content + delta }];
+            });
+          },
+          onSources: (sources) => {
+            setMessages((prev) => {
+              const last = prev[prev.length - 1];
+              return [...prev.slice(0, -1), { ...last, sources }];
+            });
+          },
         },
         controller.signal,
       );
@@ -55,11 +63,22 @@ export default function App() {
         {messages.map((m, i) => (
           <div key={i} className={`message ${m.role}`}>
             {m.role === 'assistant' ? (
-              m.content ? (
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
-              ) : (
-                '…'
-              )
+              <>
+                {m.content ? (
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+                ) : (
+                   '…'
+                 )}
+                {m.sources && m.sources.length > 0 && (
+                  <div className="sources">
+                    {m.sources.map((s) => (
+                      <span key={s.id} className="source" title={s.content}>
+                        [{s.id}] {s.section}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </>
             ) : (
                m.content
              )}

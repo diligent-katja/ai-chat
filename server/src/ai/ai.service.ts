@@ -13,6 +13,7 @@ export class AiService {
   private readonly instructions =
     'You are a friendly assistant. Answer briefly, in Croatian.';
   private readonly maxHistory = 20;
+  private readonly embeddingModel = 'text-embedding-3-small';
 
   constructor(config: ConfigService) {
     this.client = new OpenAI({
@@ -20,6 +21,14 @@ export class AiService {
       maxRetries: 3,
     });
     this.model = config.get<string>('OPENAI_MODEL') ?? 'gpt-6-luna';
+  }
+
+  async embed(texts: string[]): Promise<number[][]> {
+    const response = await this.client.embeddings.create({
+      model: this.embeddingModel,
+      input: texts,
+    });
+    return response.data.map((item) => item.embedding);
   }
 
   async complete(messages: ChatMessage[]): Promise<string> {
@@ -32,16 +41,19 @@ export class AiService {
     return response.output_text;
   }
 
-  async *stream(messages: ChatMessage[], signal?: AbortSignal): AsyncGenerator<string> {
+  async *stream(
+    messages: ChatMessage[],
+    options: { instructions?: string; signal?: AbortSignal } = {},
+  ): AsyncGenerator<string> {
     const stream = await this.client.responses.create(
       {
         model: this.model,
-        instructions: this.instructions,
+        instructions: options.instructions ?? this.instructions,
         input: messages.slice(-this.maxHistory),
         reasoning: { effort: 'low' },
         stream: true,
       },
-      { signal },
+      { signal: options.signal },
     );
 
     for await (const event of stream) {
