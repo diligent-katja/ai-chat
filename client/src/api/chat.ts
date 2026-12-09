@@ -5,7 +5,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 export async function streamChat(
 	messages: ChatMessage[],
-	handlers: { onDelta: (delta: string) => void; onSources: (sources: SourceRef[]) => void },
+	handlers: { onDelta: (delta: string) => void; onSources: (sources: SourceRef[]) => void; onTool: (name: string) => void; },
 	signal: AbortSignal,
 ): Promise<void> {
 	const response = await fetch(`${API_URL}/chat/stream`, {
@@ -38,6 +38,7 @@ export async function streamChat(
 			if (data.error) throw new Error(data.error);
 			if (data.type === 'sources') handlers.onSources(data.sources);
 			if (data.type === 'delta') handlers.onDelta(data.delta);
+			if (data.type === 'tool') handlers.onTool(data.name);
 		}
 	}
 }
