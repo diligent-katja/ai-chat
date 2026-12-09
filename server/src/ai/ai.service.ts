@@ -66,6 +66,35 @@ export class AiService {
     }
   }
 
+  async *streamWithTools(
+    input: OpenAI.Responses.ResponseInput,
+    options: { instructions: string; tools: OpenAI.Responses.Tool[]; signal?: AbortSignal },
+  ): AsyncGenerator<
+    | { type: 'delta'; delta: string }
+    | { type: 'done'; output: OpenAI.Responses.ResponseOutputItem[] }
+  > {
+    const stream = await this.client.responses.create(
+      {
+        model: this.model,
+        instructions: options.instructions,
+        input,
+        tools: options.tools,
+        reasoning: { effort: 'low' },
+        stream: true,
+      },
+      { signal: options.signal },
+    );
+
+    for await (const event of stream) {
+      if (event.type === 'response.output_text.delta') {
+        yield { type: 'delta', delta: event.delta };
+      }
+      if (event.type === 'response.completed') {
+        yield { type: 'done', output: event.response.output };
+      }
+    }
+  }
+
   async extract<T extends z.ZodType>(
     schema: T,
     name: string,

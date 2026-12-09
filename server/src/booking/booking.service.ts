@@ -72,4 +72,22 @@ export class BookingService {
     }
     return result;
   }
+
+  async runTool(name: string, argsJson: string): Promise<unknown> {
+    let args: any;
+    try {
+      args = JSON.parse(argsJson);
+    } catch {
+      return { error: 'Invalid tool arguments' };
+    }
+
+    switch (name) {
+      case 'check_availability':
+        return this.checkAvailability(args.date, args.time, args.guests);
+      case 'create_reservation':
+        return this.createReservation(args.name, args.date, args.time, args.guests);
+      default:
+        return { error: `Unknown tool: ${name}` };
+    }
+  }
 }

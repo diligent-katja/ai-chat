@@ -9,6 +9,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ReservationsModule } from './reservations/reservations.module';
 import { DbModule } from './db/db.module';
 import { KnowledgeModule } from './knowledge/knowledge.module';
+import { BookingModule } from './booking/booking.module';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }),
@@ -17,7 +18,8 @@ import { KnowledgeModule } from './knowledge/knowledge.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]),
     ReservationsModule,
     DbModule,
-    KnowledgeModule
+    KnowledgeModule,
+    BookingModule
   ],
   controllers: [AppController],
   providers: [AppService,{ provide: APP_GUARD, useClass: ThrottlerGuard }],
