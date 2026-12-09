@@ -31,10 +31,13 @@ export class AiService {
     return response.data.map((item) => item.embedding);
   }
 
-  async complete(messages: ChatMessage[]): Promise<string> {
+  async complete(
+    messages: ChatMessage[],
+    options: { instructions?: string } = {},
+  ): Promise<string> {
     const response = await this.client.responses.create({
       model: this.model,
-      instructions: this.instructions,
+      instructions: options.instructions ?? this.instructions,
       input: messages.slice(-this.maxHistory),
       reasoning: { effort: 'low' },
     });
