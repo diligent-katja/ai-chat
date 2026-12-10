@@ -9,6 +9,13 @@ const TOOL_LABELS: Record<string, string> = {
 	create_reservation: 'Creating reservation…',
 };
 
+const SUGGESTED_QUESTIONS = [
+	'Is breakfast included?',
+	'Can I bring my dog?',
+	'How much is a massage?',
+	'Book a table for 2 tomorrow at 19:00',
+];
+
 export default function App() {
 	const [ messages, setMessages ] = useState<ChatMessage[]>([]);
 	const [ input, setInput ] = useState('');
@@ -17,9 +24,8 @@ export default function App() {
 	const abortRef = useRef<AbortController | null>(null);
 	const [ toolStatus, setToolStatus ] = useState<string | null>(null);
 
-	async function handleSubmit(e: FormEvent) {
-		e.preventDefault();
-		const text = input.trim();
+	async function sendMessage(rawText: string) {
+		const text = rawText.trim();
 		if (!text || isStreaming) return;
 
 		const history: ChatMessage[] = [
@@ -66,9 +72,32 @@ export default function App() {
 		}
 	}
 
+	function handleSubmit(e: FormEvent) {
+		e.preventDefault();
+		sendMessage(input);
+	}
+
 	return (
 		<div className="chat">
 			<div className="messages">
+				{messages.length === 0 && (
+					<div className="welcome">
+						<p>Hi! I'm the assistant of Hotel Demo Opatija. Ask me about the hotel or book a dinner table.</p>
+						<div className="suggestions">
+							{SUGGESTED_QUESTIONS.map((question) => (
+								<button
+									key={question}
+									type="button"
+									className="suggestion"
+									onClick={() => sendMessage(question)}
+								>
+									{question}
+								</button>
+							))}
+						</div>
+					</div>
+				)}
+
 				{messages.map((m, i) => (
 					<div key={i} className={`message ${m.role}`}>
 						{m.role === 'assistant' ? (
@@ -84,8 +113,8 @@ export default function App() {
 											.filter((s) => m.content.includes(`[${s.id}]`))
 											.map((s) => (
 												<span key={s.id} className="source" title={s.content}>
-                        [{s.id}] {s.section}
-                      </span>
+                          [{s.id}] {s.section}
+                        </span>
 											))}
 									</div>
 								)}

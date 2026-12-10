@@ -135,3 +135,28 @@
     color: #64748b;
     font-style: italic;
 }
+
+.welcome {
+    color: #555;
+    margin: auto 0;
+}
+
+.suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.suggestion {
+    border: 1px solid #ccc;
+    border-radius: 16px;
+    padding: 6px 12px;
+    background: white;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.suggestion:hover {
+    background: #f2f2f2;
+}
